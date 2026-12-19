@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>画像判定アプリ</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-dark bg-primary mb-4">
+    <div class="container">
+      <span class="navbar-brand mb-0 h1">画像判定アプリ</span>
+    </div>
+  </nav>
+
+  <main class="container" style="max-width: 720px;">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 card-title mb-3">画像に写っているものを判定します</h2>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="mb-3">
+            <input type="file" name="image" accept="image/*" class="form-control" id="id_image" required>
+          </div>
+          <input type="hidden" name="img_data" id="img_data">
+          <div id="preview" class="mb-3 text-center" style="display: none;">
+            <img id="preview_img" src="" alt="プレビュー" class="img-fluid rounded border" style="max-height: 300px;">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">判定</button>
+        </form>
+      </div>
+    </div>
+
+    {% if predictions %}
+    <div class="card shadow-sm mb-4" id="result">
+      <div class="card-body">
+        <h2 class="h5 card-title mb-3">判定結果</h2>
+        {% if img_data %}
+        <div class="text-center mb-3">
+          <img src="{{ img_data }}" alt="判定した画像" class="img-fluid rounded border" style="max-height: 300px;">
+        </div>
+        {% endif %}
+        <table class="table table-striped align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">順位</th>
+              <th scope="col">カテゴリ</th>
+              <th scope="col" class="text-end">確率</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in predictions %}
+            <tr>
+              <td>{{ p.rank }}</td>
+              <td>{{ p.label }}</td>
+              <td class="text-end">{{ p.probability }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </main>
+
+  <script>
+    const input = document.getElementById('id_image');
+    const preview = document.getElementById('preview');
+    const previewImg = document.getElementById('preview_img');
+    const imgData = document.getElementById('img_data');
+
+    input.addEventListener('change', function () {
+      // 新しく画像を選んだら、前回の判定結果を消す
+      const result = document.getElementById('result');
+      if (result) {
+        result.remove();
+      }
+      const file = this.files[0];
+      if (!file) {
+        preview.style.display = 'none';
+        imgData.value = '';
+        return;
+      }
+      // 選んだ画像をプレビューし、判定後に表示するために画像データを送る
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        previewImg.src = e.target.result;
+        imgData.value = e.target.result;
+        preview.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
